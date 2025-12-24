@@ -1,25 +1,33 @@
-import psycopg2
-from psycopg2 import OperationalError
-from config import DB_CONFIG
+import os
+from sqlalchemy import create_engine
+from dotenv import load_dotenv
+from urllib.parse import quote_plus
 
-def get_connection():
-    conn = None
+load_dotenv()
+
+def get_engine():
     try:
-        # Tenta estabelecer a conexão
-        conn = psycopg2.connect(**DB_CONFIG)
-        
-        # Se chegou até aqui, a conexão foi bem-sucedida
-        print("✅ Conexão com o PostgreSQL bem-sucedida!")
-        
-        return conn
-        
-    except OperationalError as e:
-        # Captura e trata erros operacionais (como falha na conexão)
-        print(f"❌ O erro '{e}' ocorreu ao tentar conectar ao banco de dados.")
-        
-        # Opcional: Retornar None ou levantar uma exceção
-        return None 
+        user = os.getenv("DB_USER")
+        password = os.getenv("DB_PASSWORD")
+        host = os.getenv("DB_HOST")
+        port = os.getenv("DB_PORT")
+        db = os.getenv("DB_NAME")
+
+        # Validação explícita (nível sênior)
+        if not all([user, password, host, port, db]):
+            raise ValueError("Variáveis de ambiente do banco incompletas.")
+
+        # Garante que a senha é string e segura para URL
+        password = quote_plus(str(password))
+
+        database_url = (
+            f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{db}"
+        )
+
+        engine = create_engine(database_url)
+        print("✅ Conexão via SQLAlchemy (Engine) bem-sucedida!")
+        return engine
+
     except Exception as e:
-        # Captura outras exceções inesperadas
-        print(f"❌ Ocorreu um erro inesperado: {e}")
+        print(f"❌ Erro ao criar engine: {e}")
         return None
